@@ -6,8 +6,8 @@ DOMAIN: Final = "cambridge_street_sweeping"
 
 CONF_DEVICE_TRACKER: Final = "device_tracker_entity"
 
-VERSION: Final = "0.3.1"
-REPO_URL: Final = "https://github.com/hlgirard/hacs-cambridgema-street-cleaning"
+VERSION: Final = "0.3.2"
+REPO_URL: Final = "https://github.com/hlgirard/ha-cambridgema-street-cleaning"
 USER_AGENT: Final = f"HA-CambridgeStreetCleaning/{VERSION} (+{REPO_URL})"
 
 NOMINATIM_URL: Final = "https://nominatim.openstreetmap.org/reverse"
