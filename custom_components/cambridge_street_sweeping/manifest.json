@@ -3,9 +3,9 @@
   "name": "Cambridge Street Cleaning",
   "codeowners": ["@hlgirard"],
   "config_flow": true,
-  "documentation": "https://github.com/hlgirard/hacs-cambridgema-street-cleaning",
+  "documentation": "https://github.com/hlgirard/ha-cambridgema-street-cleaning",
   "integration_type": "service",
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/hlgirard/hacs-cambridgema-street-cleaning/issues",
-  "version": "0.3.1"
+  "issue_tracker": "https://github.com/hlgirard/ha-cambridgema-street-cleaning/issues",
+  "version": "0.3.2"
 }
