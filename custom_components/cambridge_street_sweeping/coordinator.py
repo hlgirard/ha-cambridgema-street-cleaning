@@ -14,6 +14,7 @@ from homeassistant.helpers import issue_registry as ir
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.util import dt as dt_util
 
 from .api import haversine_meters, resolve_location
 from .const import (
@@ -23,7 +24,7 @@ from .const import (
     MIN_MOVEMENT_METERS,
     UPDATE_INTERVAL_MINUTES,
 )
-from .schedule import SCHEDULE_YEAR, get_next_cleaning_date
+from .schedule import SCHEDULE_YEAR, ScheduleStatus, get_schedule_status
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -38,7 +39,11 @@ class CleaningData:
     side: str | None = None
     nearest_address: str | None = None
     next_date: date | None = None
+    # True once the built-in schedule needs an update (raises a repair issue).
     schedule_expired: bool = False
+    # True during the January-March break after the schedule's last date.
+    off_season: bool = False
+    season_resumes: date | None = None
     in_cambridge: bool = False
 
 
@@ -140,8 +145,14 @@ class StreetCleaningCoordinator(DataUpdateCoordinator[CleaningData]):
         """Return a copy of data with next_date recomputed for today."""
         if not data.in_cambridge or not data.district or not data.side:
             return data
-        next_dt = get_next_cleaning_date(data.district, data.side)
-        return replace(data, next_date=next_dt, schedule_expired=next_dt is None)
+        lookup = get_schedule_status(data.district, data.side, dt_util.now().date())
+        return replace(
+            data,
+            next_date=lookup.next_date,
+            schedule_expired=lookup.needs_new_schedule,
+            off_season=lookup.status is ScheduleStatus.OFF_SEASON,
+            season_resumes=lookup.season_resumes,
+        )
 
     def _update_expired_issue(self, data: CleaningData) -> None:
         if data.schedule_expired:
@@ -152,7 +163,8 @@ class StreetCleaningCoordinator(DataUpdateCoordinator[CleaningData]):
                 is_fixable=False,
                 severity=ir.IssueSeverity.WARNING,
                 translation_key=ISSUE_SCHEDULE_EXPIRED,
-                translation_placeholders={"year": str(SCHEDULE_YEAR)},
+                translation_placeholders={"next_year": str(SCHEDULE_YEAR + 1)},
             )
-        elif data.next_date is not None:
+        elif data.next_date is not None or data.off_season:
+            # Also clears an issue raised by an older version during winter.
             ir.async_delete_issue(self.hass, DOMAIN, ISSUE_SCHEDULE_EXPIRED)
