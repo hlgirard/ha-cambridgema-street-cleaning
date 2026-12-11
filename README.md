@@ -15,21 +15,20 @@ A Home Assistant custom integration that tracks the next street cleaning date in
 
 ## Installation
 
-### HACS (Recommended)
+### Marketplace
 
-1. Open HACS in Home Assistant
+1. Open the Marketplace in Home Assistant's settings
 2. Search for **Cambridge Street Cleaning**
 3. Open it and click "Download"
 4. Restart Home Assistant
 
-If the integration doesn't show up in the HACS search, add it as a custom repository:
+If the integration doesn't show up in the Marketplace search, add it as a custom repository:
 
-1. Open HACS in Home Assistant
-2. Click the three dots in the top right corner
-3. Select "Custom repositories"
-4. Add `https://github.com/hlgirard/ha-cambridgema-street-cleaning` with type "Integration"
-5. Search for **Cambridge Street Cleaning**, open it and click "Download"
-6. Restart Home Assistant
+1. Open the Marketplace in Home Assistant's settings
+2. Click "Add from link" in the top right corner
+3. Add `https://github.com/hlgirard/ha-cambridgema-street-cleaning` with type "Integration"
+4. Search for **Cambridge Street Cleaning**, open it and click "Download"
+5. Restart Home Assistant
 
 ### Manual
 
