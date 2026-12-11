@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import date
+from enum import StrEnum
 
 SCHEDULE_YEAR = 2026
+
+# Cambridge does not clean streets in January, February or March; the
+# season resumes on April 1st. The repair issue for a missing schedule is
+# held back until March 1st so it does not fire all winter.
+SEASON_START: tuple[int, int] = (4, 1)
+SCHEDULE_ISSUE_START: tuple[int, int] = (3, 1)
 
 # 2026 Street Cleaning Schedule
 # Source: cambridgema.gov/services/streetcleaning (2026 PDF)
@@ -39,20 +47,62 @@ def side_for_number(number: int) -> str:
     return "odd" if number % 2 == 1 else "even"
 
 
-def get_next_cleaning_date(
-    district: str, side: str, after: date | None = None
-) -> date | None:
+class ScheduleStatus(StrEnum):
+    """Where a district+side stands relative to the built-in schedule."""
+
+    ACTIVE = "active"
+    OFF_SEASON = "off_season"
+    EXPIRED = "expired"
+    UNKNOWN_DISTRICT = "unknown_district"
+
+
+@dataclass(frozen=True)
+class ScheduleLookup:
+    """Result of a schedule lookup for a district+side on a given day."""
+
+    status: ScheduleStatus
+    next_date: date | None = None
+    season_resumes: date | None = None
+    # True once a missing schedule deserves a repair issue (from March 1st).
+    needs_new_schedule: bool = False
+
+
+def get_next_cleaning_date(district: str, side: str, after: date) -> date | None:
     """Return the next cleaning date (inclusive of `after`) for a district+side.
 
     Returns None if the district/side is unknown or the schedule has no
     remaining dates.
     """
-    if after is None:
-        after = date.today()
-
     for month, day in SCHEDULE.get((district, side), []):
         cleaning_date = date(SCHEDULE_YEAR, month, day)
         if cleaning_date >= after:
             return cleaning_date
 
     return None
+
+
+def get_schedule_status(district: str, side: str, today: date) -> ScheduleLookup:
+    """Look up the next cleaning date and the schedule status for today.
+
+    After the last date of the built-in schedule, the winter break runs until
+    April 1st of the following year. During that break the status is
+    OFF_SEASON; from March 1st the built-in schedule is flagged as needing an
+    update. From April 1st on, a schedule with no dates left is EXPIRED.
+    """
+    if (district, side) not in SCHEDULE:
+        return ScheduleLookup(ScheduleStatus.UNKNOWN_DISTRICT)
+
+    next_date = get_next_cleaning_date(district, side, today)
+    if next_date is not None:
+        return ScheduleLookup(ScheduleStatus.ACTIVE, next_date=next_date)
+
+    next_year = SCHEDULE_YEAR + 1
+    season_resumes = date(next_year, *SEASON_START)
+    needs_new_schedule = today >= date(next_year, *SCHEDULE_ISSUE_START)
+    if today < season_resumes:
+        return ScheduleLookup(
+            ScheduleStatus.OFF_SEASON,
+            season_resumes=season_resumes,
+            needs_new_schedule=needs_new_schedule,
+        )
+    return ScheduleLookup(ScheduleStatus.EXPIRED, needs_new_schedule=True)

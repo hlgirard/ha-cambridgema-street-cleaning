@@ -53,9 +53,11 @@ class CambridgeStreetCleaningSensor(CoordinatorEntity[StreetCleaningCoordinator]
 
     @property
     def icon(self) -> str | None:
-        """Show a warning icon when the schedule has run out."""
+        """Show a warning icon when the schedule has run out, a snowflake in winter."""
         if self.coordinator.data.schedule_expired:
             return "mdi:alert"
+        if self.coordinator.data.off_season:
+            return "mdi:snowflake"
         # Fall back to the icon translation in icons.json.
         return None
 
@@ -69,7 +71,10 @@ class CambridgeStreetCleaningSensor(CoordinatorEntity[StreetCleaningCoordinator]
             "nearest_address": data.nearest_address,
             "in_cambridge": data.in_cambridge,
             "schedule_expired": data.schedule_expired,
+            "off_season": data.off_season,
         }
+        if data.season_resumes:
+            attrs["season_resumes"] = data.season_resumes.isoformat()
         if data.next_date:
             # Attribute name kept from 0.2.x for template compatibility.
             attrs["next_sweep_formatted"] = data.next_date.strftime("%A, %B %d, %Y")

@@ -36,8 +36,8 @@
   },
   "issues": {
     "schedule_expired": {
-      "title": "Street cleaning schedule has run out",
-      "description": "The built-in Cambridge street cleaning schedule for {year} has no remaining dates. The sensor will show no date until the integration is updated with the next year's schedule. Check HACS for an update."
+      "title": "Street cleaning schedule for {next_year} is missing",
+      "description": "The built-in Cambridge street cleaning schedule has no remaining dates, and the {next_year} schedule is not included yet. Street cleaning resumes on April 1st. The sensor will show no date until the integration is updated with the {next_year} schedule. Check HACS for an update."
     }
   }
 }

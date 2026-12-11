@@ -50,6 +50,8 @@ async def test_sensor_state_and_attributes(hass, freezer, tracker, config_entry,
     assert state.attributes["nearest_address"] == "117 Main St"
     assert state.attributes["in_cambridge"] is True
     assert state.attributes["schedule_expired"] is False
+    assert state.attributes["off_season"] is False
+    assert "season_resumes" not in state.attributes
     assert state.attributes["next_sweep_formatted"] == "Wednesday, June 03, 2026"
     assert state.attributes["friendly_name"] == "Street Cleaning (Car) Next street cleaning"
 
@@ -104,13 +106,62 @@ async def test_outside_cambridge(hass, tracker, config_entry):
     assert state.attributes["in_cambridge"] is False
 
 
-async def test_expired_schedule_raises_repair_issue(hass, freezer, tracker, config_entry, resolve):
+async def test_off_season_has_no_repair_issue(hass, freezer, tracker, config_entry, resolve):
     freezer.move_to("2026-12-20 12:00:00")
     await _setup(hass, config_entry)
 
     state = hass.states.get(ENTITY_ID)
     assert state.state == "unknown"
+    assert state.attributes["schedule_expired"] is False
+    assert state.attributes["off_season"] is True
+    assert state.attributes["season_resumes"] == "2027-04-01"
+    assert state.attributes["icon"] == "mdi:snowflake"
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_SCHEDULE_EXPIRED) is None
+
+
+async def test_off_season_clears_existing_issue(hass, freezer, tracker, config_entry, resolve):
+    freezer.move_to("2026-12-20 12:00:00")
+    ir.async_create_issue(
+        hass,
+        DOMAIN,
+        ISSUE_SCHEDULE_EXPIRED,
+        is_fixable=False,
+        severity=ir.IssueSeverity.WARNING,
+        translation_key=ISSUE_SCHEDULE_EXPIRED,
+    )
+    await _setup(hass, config_entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_SCHEDULE_EXPIRED) is None
+
+
+async def test_repair_issue_raised_from_march_first(hass, freezer, tracker, config_entry, resolve):
+    freezer.move_to("2027-02-28 12:00:00")
+    await _setup(hass, config_entry)
+    assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_SCHEDULE_EXPIRED) is None
+
+    freezer.move_to("2027-03-01 12:00:00")
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done()
+
+    state = hass.states.get(ENTITY_ID)
+    assert state.state == "unknown"
     assert state.attributes["schedule_expired"] is True
+    assert state.attributes["off_season"] is True
+    assert state.attributes["icon"] == "mdi:alert"
+    issue = ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_SCHEDULE_EXPIRED)
+    assert issue is not None
+    assert issue.translation_placeholders == {"next_year": "2027"}
+    assert resolve.await_count == 1  # Not moved: date-only recompute.
+
+
+async def test_expired_schedule_raises_repair_issue(hass, freezer, tracker, config_entry, resolve):
+    freezer.move_to("2027-04-15 12:00:00")
+    await _setup(hass, config_entry)
+
+    state = hass.states.get(ENTITY_ID)
+    assert state.state == "unknown"
+    assert state.attributes["schedule_expired"] is True
+    assert state.attributes["off_season"] is False
+    assert "season_resumes" not in state.attributes
     assert state.attributes["icon"] == "mdi:alert"
     assert ir.async_get(hass).async_get_issue(DOMAIN, ISSUE_SCHEDULE_EXPIRED)
 

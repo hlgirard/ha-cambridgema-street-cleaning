@@ -42,15 +42,17 @@ The integration creates a service device with a **Next street cleaning** sensor:
 
 | Property | Description |
 |----------|-------------|
-| **State** | Next cleaning date (e.g. `2026-06-01`), or `unknown` when outside Cambridge, the side of the street can't be determined, or the schedule has expired |
+| **State** | Next cleaning date (e.g. `2026-06-01`), or `unknown` when outside Cambridge, the side of the street can't be determined, during the January–March off-season, or the schedule has expired |
 | `district` | Cleaning district letter (A-K) |
 | `side` | `odd` or `even` side of the street |
 | `nearest_address` | Closest Cambridge address to GPS position |
 | `next_sweep_formatted` | Human-readable date (e.g. "Monday, June 01, 2026") |
 | `in_cambridge` | `true` when the vehicle is currently in Cambridge |
-| `schedule_expired` | `true` when the built-in calendar has no future dates |
+| `off_season` | `true` during the winter break (no street cleaning in January, February or March) after the last date of the built-in schedule |
+| `season_resumes` | Date cleaning resumes (`April 1st`, e.g. `2027-04-01`); only present during the off-season |
+| `schedule_expired` | `true` when the built-in calendar has no future dates and the next year's schedule is needed (from March 1st) |
 
-The sensor uses `device_class: date` so tile cards render it as a friendly date. The icon switches from `mdi:broom` to `mdi:alert` when the schedule has expired, and a repair issue appears under **Settings** > **System** > **Repairs**.
+The sensor uses `device_class: date` so tile cards render it as a friendly date. The icon switches from `mdi:broom` to `mdi:snowflake` during the off-season, and to `mdi:alert` when the schedule has expired, with a repair issue under **Settings** > **System** > **Repairs**.
 
 ## Dashboard card
 
@@ -94,7 +96,9 @@ The integration icon in `custom_components/cambridge_street_sweeping/brand/` is 
 
 ## Schedule data
 
-The 2026 schedule is sourced from the [City of Cambridge DPW](https://www.cambridgema.gov/services/streetcleaning). When the schedule expires (all dates passed), the sensor state becomes `unknown` with `schedule_expired: true`, the icon switches to a warning, and a repair issue is raised until an update ships the next year's schedule.
+The 2026 schedule is sourced from the [City of Cambridge DPW](https://www.cambridgema.gov/services/streetcleaning). Cambridge does not clean streets in January, February or March; cleaning resumes on April 1st. Once a district's last date of the year has passed, the sensor state becomes `unknown` with `off_season: true` and `season_resumes` set to April 1st of the next year. The sensor does not show April 1st as the next date, because each district's first cleaning of the season falls on a different day.
+
+If the next year's schedule hasn't shipped by March 1st, `schedule_expired` becomes `true`, the icon switches to a warning, and a repair issue is raised until an update adds the new schedule.
 
 ## Data sources
 
